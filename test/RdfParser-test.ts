@@ -1,4 +1,4 @@
-import { PassThrough } from 'node:stream';
+import { PassThrough, Readable } from 'node:stream';
 import type * as RDF from '@rdfjs/types';
 import { arrayifyStream } from 'arrayify-stream';
 import { DataFactory } from 'rdf-data-factory';
@@ -3460,6 +3460,34 @@ prefix="xhv: http://www.w3.org/1999/xhtml/vocab#">
     });
   });
 
+  describe('with characters split across chunks', () => {
+    const document = Buffer.from(`<p about="http://example.org/café" property="http://example.org/title">é → 𝄞</p>`);
+    const triple = quad('http://example.org/café', 'http://example.org/title', '"é → 𝄞"');
+    let parser: RdfaParser;
+
+    beforeEach(() => {
+      parser = new RdfaParser({ baseIRI: 'http://example.org/', contentType: 'text/html' });
+    });
+
+    it('should parse a character split in two chunks', async() => {
+      const split = document.indexOf('→') + 1;
+      await expect(parseChunks(parser, [ document.subarray(0, split), document.subarray(split) ]))
+        .resolves.toBeRdfIsomorphic([ triple ]);
+    });
+
+    it('should parse characters split in chunks of one byte', async() => {
+      const bytes = [ ...document ].map(byte => Buffer.from([ byte ]));
+      await expect(parseChunks(parser, bytes)).resolves.toBeRdfIsomorphic([ triple ]);
+    });
+
+    it('should parse an incomplete character at the end as a replacement character', async() => {
+      const end = document.indexOf('𝄞') + 1;
+      await expect(parseChunks(parser, [ document.subarray(0, end) ])).resolves.toBeRdfIsomorphic([
+        quad('http://example.org/café', 'http://example.org/title', '"é → \uFFFD"'),
+      ]);
+    });
+  });
+
   describe('#import', () => {
     let parser;
 
@@ -3506,4 +3534,8 @@ prefix="xhv: http://www.w3.org/1999/xhtml/vocab#">
 
 function parse(parser: RdfaParser, input: string): Promise<RDF.Quad[]> {
   return arrayifyStream(streamifyString(input).pipe(parser));
+}
+
+function parseChunks(parser: RdfaParser, chunks: Buffer[]): Promise<RDF.Quad[]> {
+  return arrayifyStream(Readable.from(chunks).pipe(parser));
 }
