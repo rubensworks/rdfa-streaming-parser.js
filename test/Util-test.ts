@@ -70,6 +70,25 @@ describe('Util', () => {
       });
     });
 
+    it('should silently ignore words without a colon around a prefix', () => {
+      const attributes = {
+        prefix: 'abc dc: http://purl.org/dc/terms/ def',
+      };
+      expect(Util.parsePrefixes(attributes, {}, false)).toEqual({
+        dc: 'http://purl.org/dc/terms/',
+      });
+    });
+
+    it('should parse prefixes without or with extra whitespace', () => {
+      const attributes = {
+        prefix: '  dc:http://purl.org/dc/terms/\n\t abc:   http://example.org  ',
+      };
+      expect(Util.parsePrefixes(attributes, {}, false)).toEqual({
+        abc: 'http://example.org',
+        dc: 'http://purl.org/dc/terms/',
+      });
+    });
+
     it('should parse a tag without prefix attribute that inherits parent prefixes', () => {
       const attributes = {};
       expect(Util.parsePrefixes(attributes, {
