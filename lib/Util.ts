@@ -13,7 +13,7 @@ export class Util {
   public static readonly XSD = 'http://www.w3.org/2001/XMLSchema#';
   public static readonly RDFA = 'http://www.w3.org/ns/rdfa#';
 
-  private static readonly PREFIX_REGEX: RegExp = /\s*([^\s:]*)*:\s*(\S*)*\s*/gu;
+  private static readonly PREFIX_REGEX: RegExp = /\s*([^\s:]+)?:\s*(\S+)?\s*/gu;
   private static readonly TIME_REGEXES: { regex: RegExp; type: string }[] = [
     {
       regex: /^-?P(\d+Y)?(\d+M)?(\d+D)?(T(\d+H)?(\d+M)?(\d+(\.\d)?S)?)?$/u,
