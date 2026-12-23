@@ -1,6 +1,12 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+<a name="v3.1.1"></a>
+## [v3.1.1](https://github.com/rubensworks/rdfa-streaming-parser.js/compare/v3.1.0...v3.1.1) - 2026-12-23
+
+### Fixed
+* [Fix exponential backtracking in prefix attribute parsing (#81)](https://github.com/rubensworks/rdfa-streaming-parser.js/commit/1738d085ec5acbfd2bfc0100f18a3aeed03ceb82)
+
 <a name="v3.1.0"></a>
 ## [v3.1.0](https://github.com/rubensworks/rdfa-streaming-parser.js/compare/v3.0.2...v3.1.0) - 2026-11-07
 
