@@ -70,6 +70,38 @@ describe('Util', () => {
       });
     });
 
+    it('should ignore words without a colon before a prefix', () => {
+      const attributes = {
+        prefix: 'abc dc: http://purl.org/dc/terms/',
+      };
+      expect(Util.parsePrefixes(attributes, {}, false)).toEqual({
+        dc: 'http://purl.org/dc/terms/',
+      });
+    });
+
+    it('should ignore mappings without a prefix name', () => {
+      const attributes = {
+        prefix: ': http://example.org/ dc: http://purl.org/dc/terms/',
+      };
+      expect(Util.parsePrefixes(attributes, {}, false)).toEqual({
+        dc: 'http://purl.org/dc/terms/',
+      });
+    });
+
+    it.each([
+      [ 'a long word without a colon', 'a'.repeat(50_000) ],
+      [ 'a long whitespace sequence', `abc${' '.repeat(50_000)}abc` ],
+    ])('should parse %s in linear time', (name, invalid) => {
+      const attributes = {
+        prefix: `${invalid} dc: http://purl.org/dc/terms/`,
+      };
+      const start = performance.now();
+      expect(Util.parsePrefixes(attributes, {}, false)).toEqual({
+        dc: 'http://purl.org/dc/terms/',
+      });
+      expect(performance.now() - start).toBeLessThan(1_000);
+    });
+
     it('should parse a tag without prefix attribute that inherits parent prefixes', () => {
       const attributes = {};
       expect(Util.parsePrefixes(attributes, {

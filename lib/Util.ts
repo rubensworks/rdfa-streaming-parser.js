@@ -13,7 +13,8 @@ export class Util {
   public static readonly XSD = 'http://www.w3.org/2001/XMLSchema#';
   public static readonly RDFA = 'http://www.w3.org/ns/rdfa#';
 
-  private static readonly PREFIX_REGEX: RegExp = /\s*([^\s:]*)*:\s*(\S*)*\s*/gu;
+  // The last alternative consumes words without a colon at once, which keeps matching linear
+  private static readonly PREFIX_REGEX: RegExp = /([^\s:]+)?:\s*(\S+)?|[^\s:]+/gu;
   private static readonly TIME_REGEXES: { regex: RegExp; type: string }[] = [
     {
       regex: /^-?P(\d+Y)?(\d+M)?(\d+D)?(T(\d+H)?(\d+M)?(\d+(\.\d)?S)?)?$/u,
@@ -70,7 +71,9 @@ export class Util {
         let prefixMatch: RegExpExecArray | null;
         // eslint-disable-next-line no-cond-assign
         while ((prefixMatch = Util.PREFIX_REGEX.exec(attributes.prefix)) !== null) {
-          prefixes[prefixMatch[1]] = prefixMatch[2];
+          if (prefixMatch[1]) {
+            prefixes[prefixMatch[1]] = prefixMatch[2];
+          }
         }
       }
 
