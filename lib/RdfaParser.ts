@@ -21,6 +21,8 @@ export class RdfaParser extends Transform implements RDF.Sink<EventEmitter, RDF.
   private readonly util: Util;
   private readonly defaultGraph?: RDF.Quad_Graph;
   private readonly parser: HtmlParser;
+  // Retains incomplete characters at the end of a chunk until the next chunk arrives
+  private readonly decoder = new TextDecoder();
   private readonly features: IRdfaFeatures;
   private readonly htmlParseListener?: IHtmlParseListener;
   private readonly rdfaPatterns: Record<string, IRdfaPattern> | undefined;
@@ -74,13 +76,13 @@ export class RdfaParser extends Transform implements RDF.Sink<EventEmitter, RDF.
     return parsed;
   }
 
-  public _transform(chunk: any, encoding: string, callback: (error?: Error | null, data?: any) => void): void {
-    this.parser.write(String(chunk));
+  public _transform(chunk: Buffer, encoding: string, callback: (error?: Error | null, data?: any) => void): void {
+    this.parser.write(this.decoder.decode(chunk, { stream: true }));
     callback();
   }
 
   public _flush(callback: (error?: Error | null, data?: any) => void): void {
-    this.parser.end();
+    this.parser.end(this.decoder.decode());
     callback();
   }
 
