@@ -737,6 +737,26 @@ rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns#">
           ]);
       });
 
+      it('rdf:HTML literal to keep nested elements that carry their own property', async() => {
+        const quads = await parse(parser, `<html prefix="rdf: http://www.w3.org/1999/02/22-rdf-syntax-ns# schema: http://schema.org/">
+  <body>
+    <div datatype="rdf:HTML" property="schema:description">
+      <p>foo</p>
+      <div rel="schema:hasPart" resource="#bar">
+        <p property="schema:description" datatype="rdf:HTML"><span>bar</span></p>
+      </div>
+    </div>
+  </body>
+</html>`);
+        const outer = quads.find(q => q.subject.value === 'http://example.org/' &&
+          q.predicate.value === 'http://schema.org/description');
+        expect(outer).toBeDefined();
+        expect(outer!.object.value).toMatch(/<p[^>]*>foo<\/p>/u);
+        expect(outer!.object.value)
+          .toMatch(/<p property="schema:description" datatype="rdf:HTML"[^>]*><span[^>]*>bar<\/span><\/p>/u);
+        expect(quads).toHaveLength(3);
+      });
+
       it('rdf:XMLLiteral datatype to preserve all nested tags without xmlns and prefixes', async() => {
         await expect(parse(parser, `<html>
   <head>

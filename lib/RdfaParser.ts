@@ -665,8 +665,9 @@ export class RdfaParser extends Transform implements RDF.Sink<EventEmitter, RDF.
           }
         }
 
-        // Reset text, unless the parent is also collecting text
-        if (!parentTag.predicates) {
+        // Reset text, unless the parent is also collecting text,
+        // or an ancestor is collecting child tags for an XMLLiteral/HTML literal.
+        if (!parentTag.predicates && !parentTag.collectChildTags) {
           activeTag.textWithoutTags = undefined;
           activeTag.textWithTags = undefined;
         }
