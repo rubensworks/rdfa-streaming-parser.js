@@ -24,7 +24,12 @@ export class RdfaParser extends Transform implements RDF.Sink<EventEmitter, RDF.
   private readonly features: IRdfaFeatures;
   private readonly htmlParseListener?: IHtmlParseListener;
   private readonly rdfaPatterns: Record<string, IRdfaPattern> | undefined;
-  private readonly pendingRdfaPatternCopies: Record<string, IActiveTag[]> | undefined;
+  private readonly rdfaPatternIdAttributes: Record<string, 'about' | 'resource'> | undefined;
+  private readonly pendingRdfaPatternCopies: Record<string, {
+    parentTag: IActiveTag;
+    name: string;
+    attributes: Record<string, string>;
+  }[]> | undefined;
 
   private readonly activeTagStack: IActiveTag[] = [];
 
@@ -39,6 +44,7 @@ export class RdfaParser extends Transform implements RDF.Sink<EventEmitter, RDF.
     this.features = options.features || RDFA_FEATURES[profile];
     this.htmlParseListener = options.htmlParseListener;
     this.rdfaPatterns = this.features.copyRdfaPatterns ? {} : undefined;
+    this.rdfaPatternIdAttributes = this.features.copyRdfaPatterns ? {} : undefined;
     this.pendingRdfaPatternCopies = this.features.copyRdfaPatterns ? {} : undefined;
 
     this.parser = this.initializeParser(profile === 'xml');
@@ -187,7 +193,7 @@ export class RdfaParser extends Transform implements RDF.Sink<EventEmitter, RDF.
       }
 
       // Instantiate patterns on rdfa:copy
-      if (attributes.property === 'rdfa:copy') {
+      if (attributes.property === 'rdfa:copy' || attributes.rel === 'rdfa:copy') {
         const copyTargetPatternId: string = attributes.resource || attributes.href || attributes.src;
         if (this.rdfaPatterns![copyTargetPatternId]) {
           this.emitPatternCopy(parentTag, this.rdfaPatterns![copyTargetPatternId], copyTargetPatternId);
@@ -195,8 +201,17 @@ export class RdfaParser extends Transform implements RDF.Sink<EventEmitter, RDF.
           if (!this.pendingRdfaPatternCopies![copyTargetPatternId]) {
             this.pendingRdfaPatternCopies![copyTargetPatternId] = [];
           }
-          this.pendingRdfaPatternCopies![copyTargetPatternId].push(parentTag);
+          this.pendingRdfaPatternCopies![copyTargetPatternId].push({
+            parentTag,
+            name,
+            attributes: { ...attributes },
+          });
         }
+        activeTag.vocab = parentTag.vocab;
+        activeTag.prefixesCustom = parentTag.prefixesCustom;
+        activeTag.prefixesAll = parentTag.prefixesAll;
+        activeTag.language = parentTag.language;
+        activeTag.skipElement = true;
         return;
       }
     }
@@ -618,19 +633,23 @@ export class RdfaParser extends Transform implements RDF.Sink<EventEmitter, RDF.
       // If we detect a finalized rdfa:Pattern tag, store it
       if (this.features.copyRdfaPatterns && activeTag.collectedPatternTag &&
         activeTag.collectedPatternTag.rootPattern) {
-        const patternId = activeTag.collectedPatternTag.attributes.resource;
+        const patternIdAttr: 'about' | 'resource' = activeTag.collectedPatternTag.attributes.about ?
+          'about' :
+          'resource';
+        const patternId = activeTag.collectedPatternTag.attributes[patternIdAttr];
 
-        // Remove resource and typeof attributes to avoid it being seen as a new pattern
-        delete activeTag.collectedPatternTag.attributes.resource;
+        // Remove pattern identifier and typeof attributes to avoid it being seen as a new pattern
+        delete activeTag.collectedPatternTag.attributes[patternIdAttr];
         delete activeTag.collectedPatternTag.attributes.typeof;
 
         // Store the pattern
         this.rdfaPatterns![patternId] = activeTag.collectedPatternTag;
+        this.rdfaPatternIdAttributes![patternId] = patternIdAttr;
 
         // Apply all pending copies for this pattern
         if (this.pendingRdfaPatternCopies![patternId]) {
-          for (const tag of this.pendingRdfaPatternCopies![patternId]) {
-            this.emitPatternCopy(tag, activeTag.collectedPatternTag, patternId);
+          for (const pendingCopy of this.pendingRdfaPatternCopies![patternId]) {
+            this.emitPatternCopy(pendingCopy.parentTag, activeTag.collectedPatternTag, patternId);
           }
           delete this.pendingRdfaPatternCopies![patternId];
         }
@@ -731,20 +750,21 @@ export class RdfaParser extends Transform implements RDF.Sink<EventEmitter, RDF.
       for (const patternId in this.rdfaPatterns) {
         const pattern = this.rdfaPatterns[patternId];
         if (!pattern.referenced) {
+          const patternIdAttr = this.rdfaPatternIdAttributes![patternId];
           pattern.attributes.typeof = 'rdfa:Pattern';
-          pattern.attributes.resource = patternId;
+          pattern.attributes[patternIdAttr] = patternId;
           this.emitPatternCopy(pattern.parentTag!, pattern, patternId);
           pattern.referenced = false;
           delete pattern.attributes.typeof;
-          delete pattern.attributes.resource;
+          delete pattern.attributes[patternIdAttr];
         }
       }
 
       // Emit all unreferenced copy links
       for (const patternId in this.pendingRdfaPatternCopies) {
-        for (const parentTag of this.pendingRdfaPatternCopies[patternId]) {
-          this.activeTagStack.push(parentTag);
-          this.onTagOpen('link', { property: 'rdfa:copy', href: patternId });
+        for (const pendingCopy of this.pendingRdfaPatternCopies[patternId]) {
+          this.activeTagStack.push(pendingCopy.parentTag);
+          this.onTagOpen(pendingCopy.name, { ...pendingCopy.attributes });
           this.onTagClose();
           this.activeTagStack.pop();
         }
@@ -853,7 +873,9 @@ export class RdfaParser extends Transform implements RDF.Sink<EventEmitter, RDF.
    */
   protected emitPatternCopyAbsolute(pattern: IRdfaPattern, root: boolean, rootPatternId: string): void {
     // Stop on detection of cyclic patterns
-    if (!root && pattern.attributes.property === 'rdfa:copy' && pattern.attributes.href === rootPatternId) {
+    if (!root &&
+      (pattern.attributes.property === 'rdfa:copy' || pattern.attributes.rel === 'rdfa:copy') &&
+      (pattern.attributes.resource || pattern.attributes.href || pattern.attributes.src) === rootPatternId) {
       return;
     }
 

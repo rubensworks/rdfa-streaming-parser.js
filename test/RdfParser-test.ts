@@ -2193,6 +2193,225 @@ foaf: http://xmlns.com/foaf/0.1/">
           ]);
       });
 
+      it('rdfa:Pattern with about and rel="rdfa:copy"', async() => {
+        await expect(parse(parser, `<base href="https://dokie.li/docs" />
+
+<p about="#illustrations-patrick-hochstenbach"
+   id="illustrations-patrick-hochstenbach"
+   typeof="rdfa:Pattern">Illustrations by 
+     <a href="https://patrickhochstenbach.net/"
+        rel="schema:creator"
+        resource="https://patrickhochstenbach.net/profile/card#me"
+        typeof="schema:Person">Patrick Hochstenbach</a>,
+     <a href="https://creativecommons.org/licenses/by/4.0/"
+        rel="schema:license">Creative Commons Attribution 4.0 Unported</a>.</p>
+
+<figcaption about="media/images/dokieli-illustration-publishing.jpg">
+  <a href="#illustrations-patrick-hochstenbach"
+     rel="rdfa:copy">CC-BY</a>
+</figcaption>`)).resolves
+          .toBeRdfIsomorphic([
+            quad('https://patrickhochstenbach.net/profile/card#me', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type', 'http://schema.org/Person'),
+            quad('https://dokie.li/media/images/dokieli-illustration-publishing.jpg', 'http://schema.org/creator', 'https://patrickhochstenbach.net/profile/card#me'),
+            quad('https://dokie.li/media/images/dokieli-illustration-publishing.jpg', 'http://schema.org/license', 'https://creativecommons.org/licenses/by/4.0/'),
+          ]);
+      });
+
+      it('rdfa:Pattern with one rel="rdfa:copy" with href', async() => {
+        await expect(parse(parser, `<html prefix="foaf: http://xmlns.com/foaf/0.1/">
+  <head>
+  </head>
+  <body>
+  <div>
+    <div resource="#muse" typeof="rdfa:Pattern">
+      <link property="schema:image" href="Muse1.jpg"/>
+      <span property="schema:name">Muse</span>
+    </div>
+
+    <p typeof="schema:MusicEvent">
+      <a rel="rdfa:copy" href="#muse">Muse</a>
+      <a property="schema:location" href="#united">United Center, Chicago, Illinois</a>
+    </p>
+  </body>
+</html>`)).resolves
+          .toBeRdfIsomorphic([
+            quad('_:b1', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type', 'http://schema.org/MusicEvent'),
+            quad('_:b1', 'http://schema.org/image', 'http://example.org/Muse1.jpg'),
+            quad('_:b1', 'http://schema.org/name', '"Muse"'),
+            quad('_:b1', 'http://schema.org/location', 'http://example.org/#united'),
+          ]);
+      });
+
+      it('rdfa:Pattern with one rel="rdfa:copy" with resource', async() => {
+        await expect(parse(parser, `<html prefix="foaf: http://xmlns.com/foaf/0.1/">
+  <head>
+  </head>
+  <body>
+  <div>
+    <div resource="#muse" typeof="rdfa:Pattern">
+      <link property="schema:image" href="Muse1.jpg"/>
+      <span property="schema:name">Muse</span>
+    </div>
+
+    <p typeof="schema:MusicEvent">
+      <a rel="rdfa:copy" resource="#muse">Muse</a>
+      <a property="schema:location" href="#united">United Center, Chicago, Illinois</a>
+    </p>
+  </body>
+</html>`)).resolves
+          .toBeRdfIsomorphic([
+            quad('_:b1', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type', 'http://schema.org/MusicEvent'),
+            quad('_:b1', 'http://schema.org/image', 'http://example.org/Muse1.jpg'),
+            quad('_:b1', 'http://schema.org/name', '"Muse"'),
+            quad('_:b1', 'http://schema.org/location', 'http://example.org/#united'),
+          ]);
+      });
+
+      it('rdfa:Pattern with one rel="rdfa:copy" with src', async() => {
+        await expect(parse(parser, `<html prefix="foaf: http://xmlns.com/foaf/0.1/">
+  <head>
+  </head>
+  <body>
+  <div>
+    <div resource="#muse" typeof="rdfa:Pattern">
+      <link property="schema:image" href="Muse1.jpg"/>
+      <span property="schema:name">Muse</span>
+    </div>
+
+    <p typeof="schema:MusicEvent">
+      <a rel="rdfa:copy" src="#muse">Muse</a>
+      <a property="schema:location" href="#united">United Center, Chicago, Illinois</a>
+    </p>
+  </body>
+</html>`)).resolves
+          .toBeRdfIsomorphic([
+            quad('_:b1', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type', 'http://schema.org/MusicEvent'),
+            quad('_:b1', 'http://schema.org/image', 'http://example.org/Muse1.jpg'),
+            quad('_:b1', 'http://schema.org/name', '"Muse"'),
+            quad('_:b1', 'http://schema.org/location', 'http://example.org/#united'),
+          ]);
+      });
+
+      it('out-of-order rdfa:Pattern with rel="rdfa:copy"', async() => {
+        await expect(parse(parser, `<html prefix="foaf: http://xmlns.com/foaf/0.1/">
+  <head>
+  </head>
+  <body>
+    <p typeof="schema:MusicEvent">
+      <a rel="rdfa:copy" href="#muse">Muse</a>
+      <a property="schema:location" href="#united">United Center, Chicago, Illinois</a>
+    </p>
+
+    <div about="#muse" typeof="rdfa:Pattern">
+      <link property="schema:image" href="Muse1.jpg"/>
+      <span property="schema:name">Muse</span>
+    </div>
+  </body>
+</html>`)).resolves
+          .toBeRdfIsomorphic([
+            quad('_:b1', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type', 'http://schema.org/MusicEvent'),
+            quad('_:b1', 'http://schema.org/image', 'http://example.org/Muse1.jpg'),
+            quad('_:b1', 'http://schema.org/name', '"Muse"'),
+            quad('_:b1', 'http://schema.org/location', 'http://example.org/#united'),
+          ]);
+      });
+
+      it('unreferenced rel="rdfa:copy" with href', async() => {
+        await expect(parse(parser, `<html prefix="foaf: http://xmlns.com/foaf/0.1/">
+  <head>
+  </head>
+  <body>
+    <p typeof="schema:MusicEvent">
+      <a rel="rdfa:copy" href="#muse">Muse</a>
+      <a property="schema:location" href="#united">United Center, Chicago, Illinois</a>
+    </p>
+  </body>
+</html>`)).resolves
+          .toBeRdfIsomorphic([
+            quad('_:b1', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type', 'http://schema.org/MusicEvent'),
+            quad('_:b1', 'http://www.w3.org/ns/rdfa#copy', 'http://example.org/#muse'),
+            quad('_:b1', 'http://schema.org/location', 'http://example.org/#united'),
+          ]);
+      });
+
+      it('unreferenced rel="rdfa:copy" with blank node resource', async() => {
+        await expect(parse(parser, `<html>
+  <head>
+  </head>
+  <body vocab="http://schema.org/">
+    <div typeof="Person">
+      <a rel="rdfa:copy" resource="_:a">Copy</a>
+    </div>
+  </body>
+</html>`)).resolves
+          .toBeRdfIsomorphic([
+            quad('http://example.org/', 'http://www.w3.org/ns/rdfa#usesVocabulary', 'http://schema.org/'),
+            quad('_:b1', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type', 'http://schema.org/Person'),
+            quad('_:b1', 'http://www.w3.org/ns/rdfa#copy', '_:b2'),
+          ]);
+      });
+
+      it('unreferenced rdfa:Pattern identified via about', async() => {
+        await expect(parse(parser, `<html>
+  <head>
+  </head>
+  <body>
+    <div about="#muse" typeof="rdfa:Pattern">
+      <span property="schema:name">Muse</span>
+    </div>
+  </body>
+</html>`)).resolves
+          .toBeRdfIsomorphic([
+            quad('http://example.org/#muse', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type', 'http://www.w3.org/ns/rdfa#Pattern'),
+            quad('http://example.org/#muse', 'http://schema.org/name', '"Muse"'),
+          ]);
+      });
+
+      it('non-void rel="rdfa:copy" element with nested child markup', async() => {
+        await expect(parse(parser, `<html>
+  <head>
+  </head>
+  <body>
+    <div about="#muse" typeof="rdfa:Pattern"><span property="schema:name">Muse</span></div>
+
+    <div about="#event" typeof="schema:MusicEvent">
+      <p property="schema:description">See <a href="#muse" rel="rdfa:copy"><em>CC-BY</em></a></p>
+    </div>
+  </body>
+</html>`)).resolves
+          .toBeRdfIsomorphic([
+            quad('http://example.org/#event', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type', 'http://schema.org/MusicEvent'),
+            quad('http://example.org/#event', 'http://schema.org/name', '"Muse"'),
+            quad('http://example.org/#event', 'http://schema.org/description', '"See CC-BY"'),
+          ]);
+      });
+
+      it('and ignore rel="rdfa:copy" to self-referencing rdfa:Pattern with href and resource', async() => {
+        await expect(parse(parser, `<html prefix="foaf: http://xmlns.com/foaf/0.1/">
+  <head>
+  </head>
+  <body>
+  <div>
+    <div about="#muse" typeof="rdfa:Pattern">
+      <span property="schema:name">Muse</span>
+      <a rel="rdfa:copy" href="#muse">Self href</a>
+      <a rel="rdfa:copy" resource="#muse">Self resource</a>
+      <a rel="rdfa:copy" src="#muse">Self src</a>
+    </div>
+
+    <p typeof="schema:MusicEvent">
+      <a rel="rdfa:copy" href="#muse">Muse</a>
+      <a property="schema:location" href="#united">United Center, Chicago, Illinois</a>
+    </p>
+  </body>
+</html>`)).resolves
+          .toBeRdfIsomorphic([
+            quad('_:b1', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type', 'http://schema.org/MusicEvent'),
+            quad('_:b1', 'http://schema.org/name', '"Muse"'),
+            quad('_:b1', 'http://schema.org/location', 'http://example.org/#united'),
+          ]);
+      });
+
       it('typeof with a single property', async() => {
         await expect(parse(parser, `<html prefix="foaf: http://xmlns.com/foaf/0.1/">
   <head>
