@@ -196,6 +196,13 @@ The following _optional_ features for RDFa processors are _not_ supported (yet):
 * [Emitting the Processor Status as triples.](https://www.w3.org/TR/rdfa-core/#processor-status)
 * [Performing vocabulary expansion based on an OWL subset.](https://www.w3.org/TR/rdfa-core/#s_vocab_expansion)
 
+## Contributing
+
+AI-assisted contributions are welcome, but they must be motivated by the need of a real human.
+Contributions from AI bots that scan issue trackers and make PRs just to increase their contribution count are not allowed.
+That is because it's easier for us maintainers to generate a PR with AI and review it,
+than it is to review an AI-generated PR by someone else.
+
 ## License
 This software is written by [Ruben Taelman](http://rubensworks.net/).
 
